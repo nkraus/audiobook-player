@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audiobook Player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Play chapterized M4B audiobooks from your Home Screen, offline.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src blob:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#10363d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Audiobooks">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="setup" hidden>
+  <img src="icon-192.png" alt="" width="96" height="96">
+  <h1>Put the player on your Home Screen</h1>
+  <p>Do this before importing a book. The Home Screen app keeps its own storage, so books added here in Safari won't show up there.</p>
+  <ol>
+    <li>Tap the <b>Share</b> button. Safari may keep it behind the <b>…</b> button.</li>
+    <li>Choose <b>Add to Home Screen</b>, and leave <b>Open as Web App</b> on.</li>
+    <li>Open <b>Audiobooks</b> from your Home Screen and import your book there.</li>
+  </ol>
+  <button id="skip-setup" class="quiet">Use it in Safari instead</button>
+</main>
+
+<main id="library" hidden>
+  <header>
+    <h1>Audiobooks</h1>
+    <button id="edit" class="quiet" aria-pressed="false" hidden>Edit</button>
+  </header>
+  <ul id="books"></ul>
+  <section id="empty" hidden>
+    <h2>Bring over your first book</h2>
+    <ol>
+      <li>On your Mac, open the <b>Audiobooks</b> folder in Finder and AirDrop the M4B file to this iPhone.</li>
+      <li>If the iPhone asks where to open it, choose <b>Files</b> and save it.</li>
+      <li>Tap <b>Import audiobook</b> below and pick the file.</li>
+    </ol>
+  </section>
+  <div id="importing" role="status" hidden>
+    <p id="import-text"></p>
+    <progress id="import-bar" max="1" value="0" aria-label="Import progress"></progress>
+    <button id="import-cancel" class="quiet">Cancel</button>
+  </div>
+  <p id="notice" role="alert" hidden></p>
+  <label id="import" class="primary">Import audiobook<input id="file" type="file"></label>
+  <p id="space"></p>
+</main>
+
+<main id="player" hidden>
+  <section id="now">
+    <nav>
+      <button id="back" class="quiet">Library</button>
+      <button id="open-chapters" class="quiet" aria-expanded="false" aria-controls="chapters">Chapters</button>
+    </nav>
+    <img id="cover" alt="">
+    <div id="titles">
+      <p id="book-title"></p>
+      <h1 id="chapter-title"></h1>
+    </div>
+    <div id="scrub">
+      <input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position in chapter">
+      <p><span id="elapsed"></span><span id="remaining"></span></p>
+    </div>
+    <div id="transport">
+      <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
+      <button id="rewind" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1.5L7 6l5 4.5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span>15</span></button>
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pause" d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg></button>
+      <button id="forward" aria-label="Forward 30 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1.5L17 6l-5 4.5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg><span>30</span></button>
+      <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></button>
+    </div>
+    <div id="options">
+      <label>Speed <select id="speed"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option><option value="1.2">1.2×</option><option value="1.35">1.35×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+      <label>Sleep <select id="sleep"><option value="">Off</option><option value="chapter">End of chapter</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></label>
+    </div>
+    <div id="whole">
+      <div id="strip" aria-hidden="true"></div>
+      <p id="whole-text"></p>
+    </div>
+  </section>
+  <section id="chapters" aria-label="Chapters">
+    <header><h2>Chapters</h2><button id="close-chapters" class="quiet">Done</button></header>
+    <ol id="chapter-list"></ol>
+  </section>
+</main>
+
+<div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
+<audio id="audio" preload="metadata"></audio>
+<noscript>This player needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
