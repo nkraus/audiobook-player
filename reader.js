@@ -146,7 +146,7 @@ export function makeReader({ audio, now, seek, title }) {
     }
     const clip = pages.clips.get(word.key);
     if (!clip && word.start < 0) return;
-    const voice = clip ? single : fromBook, [start, end] = clip ?? [Math.max(0, word.start - 15), word.end + 25];
+    const voice = clip ? single : fromBook, [start, end] = clip ?? [word.start, word.end];
     tapped = word;
     word.node.classList.add('tapped');
     voice.defaultPlaybackRate = voice.playbackRate = Math.min(1, audio.defaultPlaybackRate);
