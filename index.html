@@ -73,6 +73,7 @@
   <section id="now">
     <nav>
       <button id="back" class="quiet">Library</button>
+      <button id="open-read" class="quiet" hidden>Read along</button>
       <button id="open-chapters" class="quiet" aria-expanded="false" aria-controls="chapters">Chapters</button>
     </nav>
     <img id="cover" alt="">
@@ -103,6 +104,20 @@
   <section id="chapters" aria-label="Chapters">
     <header><h2>Chapters</h2><button id="close-chapters" class="quiet">Done</button></header>
     <ol id="chapter-list"></ol>
+  </section>
+  <section id="read" aria-label="Read along" hidden>
+    <header>
+      <button id="close-read" class="quiet">Done</button>
+      <h1 id="read-title"></h1>
+      <button id="smaller" class="quiet" aria-label="Smaller text">A</button>
+      <button id="bigger" class="quiet" aria-label="Bigger text">A</button>
+    </header>
+    <div id="page" lang="en" tabindex="0"></div>
+    <footer>
+      <button id="read-prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
+      <button id="read-play" aria-label="Play"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pause" d="M6 4h4.2v16H6zM13.8 4H18v16h-4.2z"/></svg></button>
+      <button id="read-next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></button>
+    </footer>
   </section>
 </main>
 

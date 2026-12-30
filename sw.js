@@ -1,6 +1,6 @@
 // Keeps the player itself on the device so it opens with no connection. Books are never cached here.
-const CACHE = 'player-2';
-const SHELL = ['./', 'app.js', 'm4b.js', 'store.js', 'mac.js', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'player-3';
+const SHELL = ['./', 'app.js', 'm4b.js', 'store.js', 'mac.js', 'pages.js', 'reader.js', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

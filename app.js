@@ -1,6 +1,7 @@
 import { readAudiobook, NotAnAudiobook } from './m4b.js';
 import { allBooks, audioOf, addBook, removeBook, sweep, positionOf, savePosition, setting, saveSetting } from './store.js';
 import { macAddress, connect, forgetMac, jobs, send, drop, remoteBook } from './mac.js';
+import { makeReader } from './reader.js';
 
 const $ = id => document.getElementById(id);
 const audio = $('audio');
@@ -227,6 +228,7 @@ async function collect(job) {
 function unload() {
   if (book) savePosition(book.id, now());
   audio.pause();
+  reader.clear();
   book = null;
   audio.removeAttribute('src');
   audio.load();
@@ -256,6 +258,7 @@ async function open(b, andPlay) {
     b.opened = Date.now();
     saveSetting('opened', { ...setting('opened', {}), [b.id]: b.opened });
     drawBook();
+    reader.load(file, audioUrl, b.chapters.length);
     if (andPlay) play();
   }
   tell('');
@@ -347,7 +350,8 @@ function update(force) {
       if (k === i) li.firstChild.setAttribute('aria-current', 'true'); else li.firstChild.removeAttribute('aria-current');
     });
     if (moved) showCurrent();
-    $('next').disabled = i === book.chapters.length - 1;
+    $('next').disabled = $('read-next').disabled = i === book.chapters.length - 1;
+    reader.draw(i);
     lockScreen(c);
   }
   const inside = Math.min(Math.max(0, at - c.start), span);
@@ -377,6 +381,7 @@ function list(on) {
 
 // --- lock screen, Control Center, headphones ---
 
+const reader = makeReader({ audio, now, seek, title: i => book.chapters[i].title });
 const session = navigator.mediaSession;
 
 function lockScreen(c) {
@@ -409,7 +414,7 @@ audio.addEventListener('timeupdate', () => {
 });
 for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, () => {
   $('player').classList.toggle('playing', !audio.paused);
-  $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+  for (const id of ['play', 'read-play']) $(id).setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
   if (session) session.playbackState = audio.paused ? 'paused' : 'playing';
   if (book && wanted === null) { savePosition(book.id, audio.currentTime); update(true); }
 });
@@ -426,16 +431,17 @@ addEventListener('pagehide', keep);
 addEventListener('resize', () => { if (book) showCurrent(); }); // unfolding the phone changes the layout
 document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else update(true); checkMac(); });
 
-$('play').onclick = toggle;
+$('play').onclick = $('read-play').onclick = toggle;
 $('rewind').onclick = () => seek(now() - 15);
 $('forward').onclick = () => seek(now() + 30);
-$('prev').onclick = () => step(-1);
-$('next').onclick = () => step(1);
+$('prev').onclick = $('read-prev').onclick = () => step(-1);
+$('next').onclick = $('read-next').onclick = () => step(1);
 $('seek').oninput = () => { dragging = true; drawSeek(+$('seek').value, +$('seek').max); };
 $('seek').onchange = () => { dragging = false; const c = book.chapters[chapter]; jump(c.start + +$('seek').value, time(+$('seek').value)); };
 $('speed').onchange = () => { audio.defaultPlaybackRate = audio.playbackRate = +$('speed').value; saveSetting('speed', $('speed').value); update(true); };
 $('sleep').onchange = () => setSleep($('sleep').value);
-$('back').onclick = () => { keep(); show('library'); };
+$('back').onclick = () => { keep(); reader.close(); show('library'); };
+$('open-read').onclick = () => reader.open(chapterAt(now()));
 $('open-chapters').onclick = () => list(true);
 $('close-chapters').onclick = () => { list(false); $('open-chapters').focus(); };
 $('edit').onclick = () => { editing = !editing; drawLibrary(); };
@@ -462,7 +468,7 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
   if (e.key === 'ArrowLeft') seek(now() - 15);
   if (e.key === 'ArrowRight') seek(now() + 30);
-  if (e.key === 'Escape') list(false);
+  if (e.key === 'Escape') { list(false); reader.close(); }
 });
 
 // --- start ---

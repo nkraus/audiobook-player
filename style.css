@@ -106,6 +106,29 @@ select option{color:#111;background:#fff}
 #chapter-list [aria-current]{background:var(--accent);color:var(--on-accent);font-weight:700}
 #chapter-list [aria-current] span{color:inherit}
 
+/* The read-along page is plain paper, so pictures look right and the marker is the only colour that moves. */
+#read{--paper:#fff;--print:#1c1b18;position:fixed;inset:0;z-index:2;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);background:var(--ground)}
+#read header{display:flex;align-items:center;padding:calc(4px + var(--t)) calc(8px + var(--r)) 4px calc(8px + var(--l))}
+#read-title{flex:1;font-size:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#read header button:disabled{opacity:.35}
+#smaller{font-size:16px}
+#bigger{font-size:25px}
+#page{background:var(--paper);color:var(--print);overflow-y:auto;overscroll-behavior:contain;padding:.9em max(calc(18px + var(--r)),50% - 17em) 40dvh max(calc(18px + var(--l)),50% - 17em);
+  font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-size:25px;font-weight:500;line-height:1.6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#page:focus-visible{outline-offset:-3px;outline-color:var(--ground)}
+#page h2{font:700 1.4em/1.3 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;margin-bottom:.6em}
+#page p{margin-bottom:.8em;overflow-wrap:break-word}
+#page img{display:block;max-width:100%;max-height:46dvh;margin:0 auto .7em;border-radius:6px}
+#page hr{width:4em;margin:1.4em auto;border:0;border-top:3px solid #cfcabd}
+#page span{padding:.12em 0;border-radius:.22em;cursor:pointer}
+#page .lit{background:var(--accent);box-shadow:0 0 0 .1em var(--accent)}
+#page .tapped{background:#0a5563;color:#fff;box-shadow:0 0 0 .1em #0a5563}
+#read footer{display:flex;justify-content:center;align-items:center;gap:36px;padding:8px 20px calc(8px + var(--b))}
+#read footer button{width:52px;height:52px;padding:11px;border-radius:50%}
+#read footer button:disabled{opacity:.3}
+#read footer #read-play{width:64px;height:64px;padding:16px;background:var(--accent);color:var(--on-accent)}
+#player.reading~#toast{bottom:calc(96px + var(--b))}
+
 #toast{position:fixed;z-index:3;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);display:flex;align-items:center;width:max-content;max-width:calc(100vw - 32px);padding:4px 6px 4px 18px;border-radius:14px;background:var(--ink);color:#12201f;box-shadow:0 6px 24px rgb(0 0 0/.35)}
 #toast button{font-weight:700;color:#0a5563}
 
@@ -115,10 +138,13 @@ select option{color:#111;background:#fff}
   #chapters{position:static;visibility:visible;height:100dvh;padding-left:20px;border-left:1px solid var(--line)}
   #open-chapters,#close-chapters{display:none}
   #now{padding-right:20px}
-  #toast{bottom:calc(28px + var(--b))}
+  #player:not(.reading)~#toast{bottom:calc(28px + var(--b))}
 }
 /* Duo closed and turned sideways: short and wide */
 @media (max-width:639px) and (max-height:460px) and (orientation:landscape){
+  #read footer{padding-top:2px;padding-bottom:calc(2px + var(--b))}
+  #read footer button{width:44px;height:44px;padding:9px}
+  #read footer #read-play{width:48px;height:48px;padding:12px}
   #now{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,.62fr) minmax(0,1fr);gap:0 20px;align-content:center}
   #now nav{grid-column:1/-1}
   #cover{grid-area:2/1/4/2;height:100%}
