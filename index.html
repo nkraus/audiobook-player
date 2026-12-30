@@ -7,7 +7,7 @@
 <meta name="description" content="Play chapterized M4B audiobooks from your Home Screen, offline.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src blob:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.ts.net:*; media-src blob:; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#10363d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Audiobooks">
@@ -43,6 +43,7 @@
       <li>If the iPhone asks where to open it, choose <b>Files</b> and save it.</li>
       <li>Tap <b>Import audiobook</b> below and pick the file.</li>
     </ol>
+    <p>Or tap <b>Convert an EPUB</b> to have your Mac turn a book into an audiobook and send it here.</p>
   </section>
   <div id="importing" role="status" hidden>
     <p id="import-text"></p>
@@ -51,6 +52,20 @@
   </div>
   <p id="notice" role="alert" hidden></p>
   <label id="import" class="primary">Import audiobook<input id="file" type="file"></label>
+  <section id="mac" aria-label="Books on your Mac">
+    <p id="mac-notice" role="alert" hidden></p>
+    <ul id="jobs"></ul>
+    <label id="convert" class="primary second" hidden><span id="convert-text">Convert an EPUB</span><input id="epub" type="file" accept=".epub,application/epub+zip"></label>
+    <button id="mac-start" class="primary second" aria-expanded="false" aria-controls="mac-setup">Convert an EPUB</button>
+    <div id="mac-setup" hidden>
+      <h2>Connect your Mac</h2>
+      <p>Your Mac reads the book aloud and this player collects the result. Turn on Tailscale on this iPhone, then enter the address your Mac gave you. You only do this once.</p>
+      <label for="mac-address">Mac address</label>
+      <input id="mac-address" type="text" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="my-mac.example.ts.net:8443">
+      <button id="mac-connect" class="primary">Connect</button>
+    </div>
+    <button id="mac-forget" class="quiet" hidden>Disconnect from Mac</button>
+  </section>
   <p id="space"></p>
 </main>
 

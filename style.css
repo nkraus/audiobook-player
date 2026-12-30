@@ -43,6 +43,28 @@ progress::-webkit-progress-value{background:var(--accent)}
 .primary:has(:disabled){opacity:.45}
 .primary:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .primary input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}
+#mac{margin-top:14px;display:grid;gap:14px}
+#mac .second{background:none;color:var(--accent);border:2px solid var(--accent)}
+#mac #mac-notice{margin:0;padding:12px 14px;border-radius:10px;background:#ffb4a6;color:#3a0d05;overflow-wrap:anywhere}
+button.primary{width:100%}
+button.primary:disabled{opacity:.45}
+#jobs{list-style:none}
+#jobs:empty{display:none}
+#jobs li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+#jobs li button{flex:none;margin-right:-12px}
+#jobs button:disabled{opacity:.45}
+.job{flex:1}
+.job b{display:block;font:600 19px/1.2 ui-serif,"New York",Georgia,serif}
+.job span{display:block;color:var(--soft);font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+.job span:empty{display:none}
+.job .state{color:var(--ink)}
+.job progress{display:block;margin-top:8px}
+#mac-setup{display:grid;gap:10px}
+#mac-setup h2{font-size:24px}
+#mac-setup label{font-weight:600}
+#mac-address{font:inherit;color:inherit;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--soft);border-radius:10px;background:var(--press)}
+#mac-address::placeholder{color:var(--soft)}
+#mac-forget{justify-self:center}
 #space{margin-top:12px;color:var(--soft);font-size:14px;text-align:center}
 
 #player{height:100dvh;overflow:hidden}

@@ -1,5 +1,6 @@
 import { readAudiobook, NotAnAudiobook } from './m4b.js';
 import { allBooks, audioOf, addBook, removeBook, sweep, positionOf, savePosition, setting, saveSetting } from './store.js';
+import { macAddress, connect, forgetMac, jobs, send, drop, remoteBook } from './mac.js';
 
 const $ = id => document.getElementById(id);
 const audio = $('audio');
@@ -26,6 +27,7 @@ const chapterAt = s => Math.max(0, book.chapters.findLastIndex(c => c.start <= s
 function show(id) {
   for (const view of ['setup', 'library', 'player']) $(view).hidden = view !== id;
   if (id === 'library') { tint(null); drawLibrary(); }
+  checkMac();
 }
 
 function tell(message) { $('notice').textContent = message || ''; $('notice').hidden = !message; }
@@ -82,12 +84,13 @@ const idFor = async info => {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', text))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 };
 
-async function importFile(file) {
-  importing = new AbortController();
-  let id, lock;
+async function importFile(file, stopper = new AbortController()) {
+  importing = stopper;
+  let id, lock, worked = false;
   const { signal } = importing;
   tell('');
   $('file').disabled = true;
+  drawMac();
   $('importing').hidden = false;
   $('import-bar').value = 0;
   $('import-text').textContent = `Reading ${file.name}`;
@@ -107,6 +110,7 @@ async function importFile(file) {
     const added = { ...info, id, added: Date.now(), size: file.size };
     await addBook(added, file, p => { $('import-bar').value = p; }, signal);
     books.push(added);
+    worked = true;
   } catch (error) {
     if (id) await removeBook(id).catch(() => {});
     if (!signal.aborted) {
@@ -119,7 +123,103 @@ async function importFile(file) {
     $('file').disabled = false;
     $('importing').hidden = true;
     drawLibrary();
+    drawMac();
   }
+  return worked;
+}
+
+// --- books the Mac is making ---
+
+let macBooks = [], macTimer, macTurn = 0, sending = false;
+const macBusy = state => ['waiting', 'working', 'binding'].includes(state);
+
+function tellMac(message) { $('mac-notice').textContent = message || ''; $('mac-notice').hidden = !message; }
+
+function jobState(job) {
+  if (job.state === 'waiting') return 'Waiting for the book before it';
+  if (job.state === 'binding') return 'Putting the chapters together';
+  if (job.state === 'problem') return job.message;
+  if (job.state === 'done') {
+    const left = job.missing ? `, ${job.missing} ${job.missing === 1 ? 'passage' : 'passages'} left out` : '';
+    return `Ready, ${long(job.seconds)}${left}`;
+  }
+  if (!job.done) return 'Getting your voice ready';
+  return job.left == null ? 'Working out how long this will take' : `About ${long(job.left)} to go`;
+}
+
+function drawMac() {
+  const on = !!macAddress();
+  $('convert').hidden = $('mac-forget').hidden = !on;
+  $('mac-start').hidden = on;
+  if (on) $('mac-setup').hidden = true;
+  $('epub').disabled = sending;
+  $('convert-text').textContent = sending ? 'Sending to your Mac…' : 'Convert an EPUB';
+  $('jobs').replaceChildren(...macBooks.map(job => {
+    const words = make('div', { className: 'job' }, make('b', { textContent: job.title }), make('span', { textContent: job.author || '' }), make('span', { className: 'state', textContent: jobState(job) }));
+    if (job.state === 'working' && job.total) {
+      const bar = make('progress', { max: job.total, value: job.done });
+      bar.setAttribute('aria-label', `Progress of ${job.title}`);
+      words.append(bar);
+    }
+    const row = make('li', {}, words);
+    if (job.state === 'done') row.append(make('button', { className: 'quiet', textContent: 'Add to library', disabled: !!importing, onclick: () => collect(job) }));
+    else {
+      const label = macBusy(job.state) ? 'Stop' : 'Dismiss', button = make('button', { className: 'remove', textContent: label });
+      button.setAttribute('aria-label', `${label} ${job.title}`);
+      button.onclick = async () => {
+        if (label === 'Stop' && !button.dataset.sure) { button.dataset.sure = 1; button.textContent = 'Really stop?'; holdMac(); return; }
+        button.disabled = true;
+        await drop(job.id).catch(error => tellMac(error.message));
+        checkMac();
+      };
+      row.append(button);
+    }
+    return row;
+  }));
+}
+
+// Redrawing would undo a half-pressed "Really stop?", so leave it alone for a moment.
+function holdMac() { macTurn++; clearTimeout(macTimer); macTimer = setTimeout(checkMac, 5000); }
+
+async function checkMac() {
+  clearTimeout(macTimer);
+  const turn = ++macTurn;
+  drawMac();
+  if (!macAddress() || $('library').hidden || document.hidden) return;
+  try {
+    const found = await jobs();
+    if (turn !== macTurn) return;
+    macBooks = found;
+    tellMac('');
+  } catch (error) {
+    if (turn !== macTurn) return;
+    tellMac(error.message);
+  }
+  drawMac();
+  if (macBooks.some(job => macBusy(job.state)) || !$('mac-notice').hidden) macTimer = setTimeout(checkMac, 5000);
+}
+
+async function convert(file) {
+  if (!/\.epub$/i.test(file.name)) return tellMac("That isn't an EPUB. Pick a file that ends in .epub.");
+  sending = true;
+  macTurn++;
+  clearTimeout(macTimer);
+  tellMac('');
+  drawMac();
+  let trouble = '';
+  try { await send(file); } catch (error) { trouble = error.message; }
+  sending = false;
+  await checkMac();
+  if (trouble) tellMac(trouble);
+}
+
+async function collect(job) {
+  if (importing) return;
+  const stopper = new AbortController();
+  $('importing').scrollIntoView({ block: 'center' });
+  // The Mac's list only holds books that still have to be collected. The file itself stays on the Mac.
+  if (await importFile(remoteBook(job, stopper.signal), stopper)) await drop(job.id).catch(console.error);
+  checkMac();
 }
 
 // --- player ---
@@ -324,7 +424,7 @@ audio.addEventListener('error', () => {
 const keep = () => { if (book) savePosition(book.id, now()); };
 addEventListener('pagehide', keep);
 addEventListener('resize', () => { if (book) showCurrent(); }); // unfolding the phone changes the layout
-document.addEventListener('visibilitychange', () => document.hidden ? keep() : update(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else update(true); checkMac(); });
 
 $('play').onclick = toggle;
 $('rewind').onclick = () => seek(now() - 15);
@@ -340,6 +440,21 @@ $('open-chapters').onclick = () => list(true);
 $('close-chapters').onclick = () => { list(false); $('open-chapters').focus(); };
 $('edit').onclick = () => { editing = !editing; drawLibrary(); };
 $('file').onchange = () => { const [file] = $('file').files; $('file').value = ''; if (file) importFile(file); };
+$('epub').onchange = () => { const [file] = $('epub').files; $('epub').value = ''; if (file) convert(file); };
+$('mac-start').onclick = () => {
+  const open = $('mac-setup').hidden;
+  $('mac-setup').hidden = !open;
+  $('mac-start').setAttribute('aria-expanded', open);
+  if (open) { $('mac-setup').scrollIntoView({ block: 'nearest' }); $('mac-address').focus(); }
+};
+$('mac-connect').onclick = async () => {
+  $('mac-connect').disabled = true;
+  tellMac('');
+  try { await connect($('mac-address').value); checkMac(); } catch (error) { tellMac(error.message); }
+  $('mac-connect').disabled = false;
+};
+$('mac-address').onkeydown = e => { if (e.key === 'Enter') $('mac-connect').click(); };
+$('mac-forget').onclick = () => { forgetMac(); macBooks = []; tellMac(''); checkMac(); };
 $('import-cancel').onclick = () => importing?.abort(new Error('cancelled'));
 $('skip-setup').onclick = () => { saveSetting('in-safari', true); show('library'); };
 document.addEventListener('keydown', e => {
